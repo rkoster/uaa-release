@@ -7,7 +7,9 @@ cd "${BUILD_DIR}"
 export PATH=$PATH:/bin:/usr/bin
 
 # Unpack Java - we support Linux 64bit otherwise we require JAVA_HOME to point to JDK
-if [ "$(uname)" = "Linux" ]; then
+if [[ -n "${UAA_BUILD_JAVA_HOME:-}" ]]; then
+  export JAVA_HOME="$UAA_BUILD_JAVA_HOME"
+elif [ "$(uname)" = "Linux" ]; then
   mkdir java
   cd java
   tar zxvf ../bellsoft-*.tar.gz --strip 1

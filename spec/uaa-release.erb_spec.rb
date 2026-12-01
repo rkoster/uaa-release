@@ -12,6 +12,51 @@ class MockDNSEncoder
 end
 
 describe 'uaa-release erb generation' do
+  it 'renders explicitly enabled mTLS for the selected application' do
+    manifest = generate_cf_manifest('spec/input/all-properties-set.yml')
+    manifest['properties']['uaa']['mtls_enabled'] = true
+    config = read_and_parse_string_template('../jobs/uaa/templates/config/uaa.yml.erb', manifest, true)
+    expect(config.dig('uaa', 'mtls-enabled')).to eq(true)
+  end
+
+  it 'renders the nested mTLS switch read by the selected application' do
+    manifest = generate_cf_manifest('spec/input/all-properties-set.yml')
+    manifest['properties']['uaa']['mtls_enabled'] = true
+    config = read_and_parse_string_template('../jobs/uaa/templates/config/uaa.yml.erb', manifest, true)
+    expect(config.dig('uaa', 'mtls', 'enabled')).to eq(true)
+  end
+
+  it 'renders operator-defined named mTLS trust bundles' do
+    manifest = generate_cf_manifest('spec/input/all-properties-set.yml')
+    manifest['properties']['uaa']['mtls_enabled'] = true
+    manifest['properties']['uaa']['mtls_trust_bundles'] = { 'instance-identity' => "-----BEGIN CERTIFICATE-----\nAAA\n-----END CERTIFICATE-----\n" }
+    config = read_and_parse_string_template('../jobs/uaa/templates/config/uaa.yml.erb', manifest, true)
+    expect(config.dig('uaa', 'mtls', 'trust_bundles')).to eq('instance-identity' => "-----BEGIN CERTIFICATE-----\nAAA\n-----END CERTIFICATE-----\n")
+  end
+
+  it 'renders no mTLS configuration by default' do
+    manifest = generate_cf_manifest('spec/input/all-properties-set.yml')
+    config = read_and_parse_string_template('../jobs/uaa/templates/config/uaa.yml.erb', manifest, true)
+    expect(config.dig('uaa', 'mtls')).to be_nil
+  end
+
+  it 'renders named resource policies alongside the mTLS trust bundles' do
+    manifest = generate_cf_manifest('spec/input/all-properties-set.yml')
+    manifest['properties']['uaa']['mtls_enabled'] = true
+    manifest['properties']['uaa']['mtls_resource_policies'] = {
+      'cf-workload-federation' => { 'allowed_resources' => ['https://sts.amazonaws.com', 'api://AzureADTokenExchange'] }
+    }
+    config = read_and_parse_string_template('../jobs/uaa/templates/config/uaa.yml.erb', manifest, true)
+    expect(config.dig('uaa', 'mtls', 'resource_policies')).to eq(manifest['properties']['uaa']['mtls_resource_policies'])
+  end
+
+  it 'does not activate resource policies when mTLS is disabled' do
+    manifest = generate_cf_manifest('spec/input/all-properties-set.yml')
+    manifest['properties']['uaa']['mtls_resource_policies'] = { 'federation' => { 'allowed_resources' => ['https://sts.amazonaws.com'] } }
+    config = read_and_parse_string_template('../jobs/uaa/templates/config/uaa.yml.erb', manifest, true)
+    expect(config.dig('uaa', 'mtls')).to be_nil
+  end
+
   def perform_erb_transformation_as_yaml(erb_file, manifest_file)
     YAML.load(perform_erb_transformation_as_string(erb_file, manifest_file))
   end

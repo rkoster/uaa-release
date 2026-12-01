@@ -51,6 +51,15 @@ packages:
   - uaa
 
 properties:
+  uaa.mtls_enabled:
+    description: "Enable certificate client authentication at /oauth/mtls/token. Use embedded runtime for the application's mTLS connector customization; configure client trust and exact subject binding separately."
+    default: false
+  uaa.mtls_trust_bundles:
+    description: "Map of name to PEM CA bundle for the default zone, referenced by clients with tls-client-auth-ca-ref. Rendered only when uaa.mtls_enabled is true. Update a bundle (old+new, then new) to rotate a CA without changing clients."
+    default: {}
+  uaa.mtls_resource_policies:
+    description: "Map of policy name to allowed_resources URI lists for the default zone. Clients select a policy using tls-client-auth-allowed-resources-ref; UAA resolves it at issuance time. Requires mTLS-enabled application support for named resource policies. Rendered only when uaa.mtls_enabled is true."
+    default: {}
   runtime.tomcat.enabled:
     description: |
       Deprecated. Set to true to force UAA to run within a Apache Tomcat container.

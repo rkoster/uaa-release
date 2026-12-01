@@ -878,4 +878,15 @@
   error_if_exists message
 
 %>
+<%
+  if p('uaa.mtls_enabled', false)
+    # Earlier application revisions read uaa.mtls-enabled; current ones read uaa.mtls.enabled.
+    params['uaa']['mtls-enabled'] = true
+    params['uaa']['mtls'] = { 'enabled' => true }
+    bundles = p('uaa.mtls_trust_bundles', {})
+    params['uaa']['mtls']['trust_bundles'] = bundles unless bundles.empty?
+    policies = p('uaa.mtls_resource_policies', {})
+    params['uaa']['mtls']['resource_policies'] = policies unless policies.empty?
+  end
+%>
 <%= render(params) %>

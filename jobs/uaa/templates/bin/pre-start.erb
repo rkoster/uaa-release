@@ -96,6 +96,8 @@ function build_trust_store_file {
         awk "split_after==1{n++;split_after=0} /-----END CERTIFICATE-----/ {split_after=1} {print > (\"$TEMP_CA_CERTS/cert\" n \".pem\")}"
 
     for cert in $TEMP_CA_CERTS/*; do
+        # Concatenated bundles may end with blank lines, producing a fragment with no certificate.
+        grep -q -- '-----BEGIN CERTIFICATE-----' "$cert" || continue
         insert_cert "$(cat $cert)" "$(basename $cert)"
     done
 
